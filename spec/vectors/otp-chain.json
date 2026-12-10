@@ -1,0 +1,46 @@
+{
+  "chainDepth": 100,
+  "note": "H0 = 32-byte seed; Hn = keccak256(Hn-1); head = H100; proofs are consumed H99 down to H1; H0 is reserved for recharge.",
+  "vectors": [
+    {
+      "name": "seed-1",
+      "seed": "0x15d82fd361c2db2c8921eff6853fd54c0db92f27b7d6d9cdcd47ec50bc68a1ce",
+      "H0": "0x15d82fd361c2db2c8921eff6853fd54c0db92f27b7d6d9cdcd47ec50bc68a1ce",
+      "H1": "0xe9defd36e20c6196d7cc76e2ddc807f81c5ad50666da4348e03298fc335e8004",
+      "H99": "0xa548097d691899c346cc9127f96b734c82bf9372d7606df38cad400bd989c740",
+      "H100": "0xcd1f7cb48c19c798ec0a032a6131abc5268d08988109f85e3507192fc60c5f2d"
+    },
+    {
+      "name": "seed-2",
+      "seed": "0x4595221470f65382ce816cfcd016b813d107659d1bfb1da5181276f3e1dff122",
+      "H0": "0x4595221470f65382ce816cfcd016b813d107659d1bfb1da5181276f3e1dff122",
+      "H1": "0x6470d6dfee77abc67b412042e6fe1522f10c5cc426a27efaf418c5fb8b7ab20f",
+      "H99": "0x9b6c46a2160e2a62689d27564c74ac862333ef49ea8114175fd79fa98a91c274",
+      "H100": "0x7b95d80de8f77de6e14e3d72da61ac188c9d31919bb47ac46363d62dab6b0163"
+    },
+    {
+      "name": "seed-3",
+      "seed": "0x5f4ade6054c1224d74ddcdded8da18f760bb41dd170a11be64cfb0b1dde86f39",
+      "H0": "0x5f4ade6054c1224d74ddcdded8da18f760bb41dd170a11be64cfb0b1dde86f39",
+      "H1": "0x100f54fb60bdd6e6ffe00ffc0f52dee0d23f25ae7c1641b9b838590a84e67b49",
+      "H99": "0x1d29956c3e81c3f4dcf2830fc917a66eb7c59582f965cbc354d35b164fa04b99",
+      "H100": "0x879444fc920b0f114dfb744017a8b9dce654f3b4c26fc8035aa8ca13b9e6e06c"
+    },
+    {
+      "name": "seed-4",
+      "seed": "0xa596bda776c07e8cef2f13a35f7bb4337f95714fcd7e9dcf9dcbae4319b7b6c3",
+      "H0": "0xa596bda776c07e8cef2f13a35f7bb4337f95714fcd7e9dcf9dcbae4319b7b6c3",
+      "H1": "0x1c19b74f5b785cd69586ad9290b464dbe39e69e8aa2c741aef052438c43ad9c8",
+      "H99": "0x0d267338c04872bd9dca27ff333ba716e1eed4ecadfe652ca29877251b92680d",
+      "H100": "0x98d408aa6515387cdce5bc973fa769a36c5d59ac2c4490ab08facc6513de29fb"
+    },
+    {
+      "name": "seed-5",
+      "seed": "0xa3d72835d49c93da7f227191f49aab3bd4c5477e99950e73fcaeec5ad3e12e8c",
+      "H0": "0xa3d72835d49c93da7f227191f49aab3bd4c5477e99950e73fcaeec5ad3e12e8c",
+      "H1": "0x7088db10e7b9555a5ceb01dde9f9c669ee828f20b1786dd2920488d47176fec1",
+      "H99": "0x1462d8c070b0832639ed0243fced11d91b24fd4d07cbdbaac1dd3efee0c1517e",
+      "H100": "0x4234fdc619998f9697a98619f807eebab33a0facd264881c6f39c388bf94e94d"
+    }
+  ]
+}

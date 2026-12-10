@@ -1,0 +1,67 @@
+{
+  "note": "Domain has no verifyingContract. The signer is a public test key; never use it on mainnet.",
+  "domain": {
+    "name": "QuantbitVoucher",
+    "version": "1",
+    "chainId": 46630
+  },
+  "types": {
+    "Voucher": [
+      {
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "name": "recipient",
+        "type": "address"
+      },
+      {
+        "name": "deadline",
+        "type": "uint256"
+      },
+      {
+        "name": "nonce",
+        "type": "bytes32"
+      },
+      {
+        "name": "transferCodeHash",
+        "type": "bytes32"
+      }
+    ]
+  },
+  "primaryType": "Voucher",
+  "signer": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "privateKey": "0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d",
+  "vectors": [
+    {
+      "index": 0,
+      "message": {
+        "token": "0x2222222222222222222222222222222222222222",
+        "amount": "1000000",
+        "recipient": "0x3333333333333333333333333333333333333333",
+        "deadline": "1900000000",
+        "nonce": "0x5555555555555555555555555555555555555555555555555555555555555555",
+        "transferCodeHash": "0x6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "digest": "0x3d1981324de937ab4e5ae1d9cf6b6f2a181a53fba06e2008cfb4611962ed18e8",
+      "signature": "0xe24a057279dfa4d9cdb4259e118943be015f58658e1dcf3d5cb96726dbc74de276fac08981bcc7cd35d1cfa37de1823a2d492bc82a9842f075c6c829188a7de01b"
+    },
+    {
+      "index": 1,
+      "message": {
+        "token": "0x7777777777777777777777777777777777777777",
+        "amount": "42",
+        "recipient": "0x8888888888888888888888888888888888888888",
+        "deadline": "1800000000",
+        "nonce": "0x9999999999999999999999999999999999999999999999999999999999999999",
+        "transferCodeHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "digest": "0xf936128a8ef4b9e30e1b87a7f4d1034c8a5ef12e5c8463813bb7d523864752f1",
+      "signature": "0x5ba37f32d4b44a7846d28707b61c9971eebd3cdea2d296a684ba7f79b152cb73781b502c422e76543c3880aba0417cbd766e47a7b3f94b5b9a9defa350a8dceb1b"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "note": "Hash formulas must match QuantbitSafe.depositHash/withdrawHash/transferHash/rechargeHash/fundAirBudgetHash/reclaimAirBudgetHash.",
+  "actions": {
+    "deposit": {
+      "name": "deposit",
+      "actionType": 1,
+      "types": [
+        "uint8",
+        "bytes32",
+        "address",
+        "uint256"
+      ],
+      "values": [
+        1,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222",
+        1000000
+      ],
+      "hash": "0x76fc225f24bcf1149b6f50ec2c68784bff4ad53e45c622cc7bef2df95a7603ed"
+    },
+    "withdraw": {
+      "name": "withdraw",
+      "actionType": 2,
+      "types": [
+        "uint8",
+        "bytes32",
+        "address",
+        "uint256"
+      ],
+      "values": [
+        2,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222",
+        1000000
+      ],
+      "hash": "0x7d389f45416aaa54d0891c66f8739072ecaf15af3862c289e3a0a3ac2fa872a0"
+    },
+    "transfer": {
+      "name": "transfer",
+      "actionType": 3,
+      "types": [
+        "uint8",
+        "bytes32",
+        "uint256",
+        "address",
+        "address",
+        "uint256"
+      ],
+      "values": [
+        3,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        7,
+        "0x2222222222222222222222222222222222222222",
+        "0x3333333333333333333333333333333333333333",
+        1000000
+      ],
+      "hash": "0x05542a33c1009c21bf9ab79574f8d851e5c6480927653ec3fe1b1ff300357271"
+    },
+    "recharge": {
+      "name": "recharge",
+      "actionType": 4,
+      "types": [
+        "uint8",
+        "bytes32",
+        "bytes32"
+      ],
+      "values": [
+        4,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x4444444444444444444444444444444444444444444444444444444444444444"
+      ],
+      "hash": "0xe8770ee66313a3893c889aeae5ed47807db6545d06c56a83cbbc0d00d43ba367"
+    },
+    "fundAirBudget": {
+      "name": "fundAirBudget",
+      "actionType": 5,
+      "types": [
+        "uint8",
+        "bytes32",
+        "address",
+        "uint256"
+      ],
+      "values": [
+        5,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222",
+        1000000
+      ],
+      "hash": "0x4c493b9a75eb3d29b73f2837fd34de8e777e51b9b6d840ed2923d3e8df6a9685"
+    },
+    "reclaimAirBudget": {
+      "name": "reclaimAirBudget",
+      "actionType": 6,
+      "types": [
+        "uint8",
+        "bytes32",
+        "address"
+      ],
+      "values": [
+        6,
+        "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "0x2222222222222222222222222222222222222222"
+      ],
+      "hash": "0xcd33016ab397effef7d55af6626529f52c71b5ee3fab4d9376006f325d14a4eb"
+    }
+  }
+}

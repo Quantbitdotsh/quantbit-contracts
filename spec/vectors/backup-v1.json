@@ -1,0 +1,113 @@
+{
+  "format": "quantbit-safe-backup-v1",
+  "note": "Passphrase is UTF-8 NFKC. Argon2id output is 32 bytes. XChaCha20-Poly1305 uses a 24-byte nonce and appends a 16-byte tag. AAD is the exact UTF-8 string shown in each vector; addresses are lowercase.",
+  "kdf": {
+    "algorithm": "argon2id",
+    "memoryKiB": 65536,
+    "iterations": 3,
+    "parallelism": 1,
+    "saltLength": 16,
+    "keyLength": 32
+  },
+  "cipher": {
+    "algorithm": "xchacha20-poly1305",
+    "nonceLength": 24,
+    "tagLength": 16
+  },
+  "aadTemplate": "quantbit-safe-backup-v1\\n{chainId}\\n{safe}\\n{owner}\\nargon2id\\n{memoryKiB}\\n{iterations}\\n{parallelism}\\n{saltBase64}\\nxchacha20-poly1305\\n{nonceBase64}",
+  "vectors": [
+    {
+      "name": "backup-1",
+      "passphrase": "correct horse battery staple",
+      "seed": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "header": {
+        "version": 1,
+        "type": "quantbit-safe-backup",
+        "chainId": 46630,
+        "safe": "0x1111111111111111111111111111111111111111",
+        "owner": "0x2222222222222222222222222222222222222222",
+        "kdf": {
+          "algorithm": "argon2id",
+          "memoryKiB": 65536,
+          "iterations": 3,
+          "parallelism": 1,
+          "saltLength": 16,
+          "keyLength": 32,
+          "salt": "AAECAwQFBgcICQoLDA0ODw=="
+        },
+        "cipher": {
+          "algorithm": "xchacha20-poly1305",
+          "nonceLength": 24,
+          "tagLength": 16,
+          "nonce": "EBESExQVFhcYGRobHB0eHyAhIiMkJSYn"
+        }
+      },
+      "derivedKey": "0x0d1a3c6523c8f06e4e0af9c515aa5b5448cfebd6838f2d52c3d8b6ef8ddc3c2e",
+      "aad": "quantbit-safe-backup-v1\n46630\n0x1111111111111111111111111111111111111111\n0x2222222222222222222222222222222222222222\nargon2id\n65536\n3\n1\nAAECAwQFBgcICQoLDA0ODw==\nxchacha20-poly1305\nEBESExQVFhcYGRobHB0eHyAhIiMkJSYn",
+      "ciphertext": "SzinI6wnf+kQye1jJauO6tKKwFaRCK6bde+nX8KnT66fkNZsppRC12YaJuLgz/u8",
+      "ciphertextHex": "0x4b38a723ac277fe910c9ed6325ab8eead28ac0569108ae9b75efa75fc2a74fae9f90d66ca69442d7661a26e2e0cffbbc"
+    },
+    {
+      "name": "backup-2",
+      "passphrase": "quantbit test passphrase",
+      "seed": "0xe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+      "header": {
+        "version": 1,
+        "type": "quantbit-safe-backup",
+        "chainId": 46630,
+        "safe": "0x3333333333333333333333333333333333333333",
+        "owner": "0x4444444444444444444444444444444444444444",
+        "kdf": {
+          "algorithm": "argon2id",
+          "memoryKiB": 65536,
+          "iterations": 3,
+          "parallelism": 1,
+          "saltLength": 16,
+          "keyLength": 32,
+          "salt": "ICEiIyQlJicoKSorLC0uLw=="
+        },
+        "cipher": {
+          "algorithm": "xchacha20-poly1305",
+          "nonceLength": 24,
+          "tagLength": 16,
+          "nonce": "MDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZH"
+        }
+      },
+      "derivedKey": "0x12bdb58f3a382a5369f51147ee8e282f0bcb84c391e3e04e1bc05c0aeba8782c",
+      "aad": "quantbit-safe-backup-v1\n46630\n0x3333333333333333333333333333333333333333\n0x4444444444444444444444444444444444444444\nargon2id\n65536\n3\n1\nICEiIyQlJicoKSorLC0uLw==\nxchacha20-poly1305\nMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZH",
+      "ciphertext": "ADkUXjWV/KVZe6Q2S8BuKwo4zIbeIIWciU9ArD/dULeA3yNdOSC/iclV0nTXlX2K",
+      "ciphertextHex": "0x0039145e3595fca5597ba4364bc06e2b0a38cc86de20859c894f40ac3fdd50b780df235d3920bf89c955d274d7957d8a"
+    },
+    {
+      "name": "backup-3",
+      "passphrase": "pässphrase-Ω-2026",
+      "seed": "0x5a5b5c5d5e5f606162636465666768696a6b6c6d6e6f70717273747576777879",
+      "header": {
+        "version": 1,
+        "type": "quantbit-safe-backup",
+        "chainId": 46630,
+        "safe": "0x5555555555555555555555555555555555555555",
+        "owner": "0x6666666666666666666666666666666666666666",
+        "kdf": {
+          "algorithm": "argon2id",
+          "memoryKiB": 65536,
+          "iterations": 3,
+          "parallelism": 1,
+          "saltLength": 16,
+          "keyLength": 32,
+          "salt": "QEFCQ0RFRkdISUpLTE1OTw=="
+        },
+        "cipher": {
+          "algorithm": "xchacha20-poly1305",
+          "nonceLength": 24,
+          "tagLength": 16,
+          "nonce": "UFFSU1RVVldYWVpbXF1eX2BhYmNkZWZn"
+        }
+      },
+      "derivedKey": "0xc6fad45270fbcb223c15fc8de4f0f86b478fb535a53f7aa7ed7c9dc851f5a035",
+      "aad": "quantbit-safe-backup-v1\n46630\n0x5555555555555555555555555555555555555555\n0x6666666666666666666666666666666666666666\nargon2id\n65536\n3\n1\nQEFCQ0RFRkdISUpLTE1OTw==\nxchacha20-poly1305\nUFFSU1RVVldYWVpbXF1eX2BhYmNkZWZn",
+      "ciphertext": "x5tkzCx55GbFtgJY0nJuKD8YsFrw0872d1zWZhCMyKmLngoj3qtW6KmofmLqItH9",
+      "ciphertextHex": "0xc79b64cc2c79e466c5b60258d2726e283f18b05af0d3cef6775cd666108cc8a98b9e0a23deab56e8a9a87e62ea22d1fd"
+    }
+  ]
+}

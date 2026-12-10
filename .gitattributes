@@ -1,0 +1,4 @@
+* text=auto
+spec/vectors/*.json text eol=lf
+spec/gen/*.mjs text eol=lf
+abi/*.json text eol=lf
