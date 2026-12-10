@@ -16,3 +16,6 @@ coverage/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Node tooling for vector generation
+node_modules/
