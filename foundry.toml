@@ -9,6 +9,7 @@ optimizer = true
 optimizer_runs = 999
 evm_version = "paris"
 remappings = ["@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"]
+fs_permissions = [{ access = "read", path = "./spec" }]
 
 [fmt]
 line_length = 110
