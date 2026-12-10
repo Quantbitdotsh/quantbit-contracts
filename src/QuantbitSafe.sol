@@ -15,18 +15,24 @@ contract QuantbitSafe is ReentrancyGuard {
     bytes32 private proofChainHead;
     bool public initialized;
 
-    uint256 public lastActivityBlock;
-    uint256 public constant EMERGENCY_DELAY_BLOCKS = 1_296_000;
+    uint256 public lastActivityTimestamp;
+    uint256 public constant EMERGENCY_DELAY_SECONDS = 180 days;
     uint256 public constant COMMIT_EXPIRY_SECONDS = 600;
     uint256 public constant MINIMUM_DEPOSIT_AMOUNT = 1e6;
 
+    uint8 public constant ACTION_DEPOSIT = 1;
+    uint8 public constant ACTION_WITHDRAW = 2;
+    uint8 public constant ACTION_TRANSFER = 3;
+    uint8 public constant ACTION_RECHARGE = 4;
+    uint8 public constant ACTION_FUND_AIR_BUDGET = 5;
+    uint8 public constant ACTION_RECLAIM_AIR_BUDGET = 6;
+
     mapping(address => address) public receiptTokens;
-    mapping(bytes32 => InitData) private inits;
+    mapping(bytes32 => ActionData) private actions;
     mapping(bytes32 => bool) public usedVoucherNonces;
     mapping(address => uint256) private airBudgets;
 
-    struct InitData {
-        uint256 blockNumber;
+    struct ActionData {
         uint256 timestamp;
         bool used;
     }
@@ -42,7 +48,7 @@ contract QuantbitSafe is ReentrancyGuard {
 
     event TokenDeposited(address indexed token, uint256 amount, address indexed receiptToken);
     event TokenWithdrawn(address indexed token, uint256 amount);
-    event TransferInitiated(bytes32 indexed initHash);
+    event ActionCommitted(bytes32 indexed actionHash);
     event TransferFinalized(address indexed token, address indexed to, uint256 amount);
     event ReceiptTokenCreated(address indexed token, address indexed receiptToken);
     event ChainRecharged(bytes32 newHead);
@@ -67,12 +73,66 @@ contract QuantbitSafe is ReentrancyGuard {
         owner = _owner;
         proofChainHead = _initialChainHead;
         initialized = true;
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
     }
 
     function _consumeProof(bytes32 proof) internal {
         require(keccak256(abi.encodePacked(proof)) == proofChainHead, "Invalid vault proof");
         proofChainHead = proof;
+    }
+
+    function _consumeAction(bytes32 actionHash) internal {
+        ActionData storage action = actions[actionHash];
+        require(action.timestamp != 0, "Action not committed");
+        require(!action.used, "Action already used");
+        require(block.timestamp > action.timestamp, "Must wait one second after commit");
+        require(block.timestamp <= action.timestamp + COMMIT_EXPIRY_SECONDS, "Action expired");
+        action.used = true;
+    }
+
+    function commitAction(bytes32 actionHash) external onlyOwner {
+        require(actionHash != bytes32(0), "Invalid action hash");
+        require(actions[actionHash].timestamp == 0, "Action already committed");
+        actions[actionHash] = ActionData({timestamp: block.timestamp, used: false});
+        lastActivityTimestamp = block.timestamp;
+        emit ActionCommitted(actionHash);
+    }
+
+    function getActionState(bytes32 actionHash) external view returns (uint256 timestamp, bool used) {
+        ActionData storage action = actions[actionHash];
+        return (action.timestamp, action.used);
+    }
+
+    function depositHash(bytes32 proof, address tokenAddress, uint256 amount) public pure returns (bytes32) {
+        return keccak256(abi.encode(ACTION_DEPOSIT, proof, tokenAddress, amount));
+    }
+
+    function withdrawHash(bytes32 proof, address tokenAddress, uint256 amount) public pure returns (bytes32) {
+        return keccak256(abi.encode(ACTION_WITHDRAW, proof, tokenAddress, amount));
+    }
+
+    function transferHash(bytes32 proof, uint256 nonce, address tokenAddress, address to, uint256 amount)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(ACTION_TRANSFER, proof, nonce, tokenAddress, to, amount));
+    }
+
+    function rechargeHash(bytes32 currentProof, bytes32 newHead) public pure returns (bytes32) {
+        return keccak256(abi.encode(ACTION_RECHARGE, currentProof, newHead));
+    }
+
+    function fundAirBudgetHash(bytes32 proof, address tokenAddress, uint256 amount)
+        public
+        pure
+        returns (bytes32)
+    {
+        return keccak256(abi.encode(ACTION_FUND_AIR_BUDGET, proof, tokenAddress, amount));
+    }
+
+    function reclaimAirBudgetHash(bytes32 proof, address tokenAddress) public pure returns (bytes32) {
+        return keccak256(abi.encode(ACTION_RECLAIM_AIR_BUDGET, proof, tokenAddress));
     }
 
     function _getOrCreateReceiptToken(address tokenAddress) internal returns (address) {
@@ -109,6 +169,7 @@ contract QuantbitSafe is ReentrancyGuard {
 
     // ── Deposit tokens into the vault ────────────────────────────────────────
     function deposit(address tokenAddress, uint256 amount, bytes32 proof) external onlyOwner nonReentrant {
+        _consumeAction(depositHash(proof, tokenAddress, amount));
         _consumeProof(proof);
         require(amount >= MINIMUM_DEPOSIT_AMOUNT, "Amount below minimum");
 
@@ -119,12 +180,13 @@ contract QuantbitSafe is ReentrancyGuard {
         address receiptTokenAddress = _getOrCreateReceiptToken(tokenAddress);
         SafeReceiptToken(receiptTokenAddress).mint(owner, received);
 
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit TokenDeposited(tokenAddress, received, receiptTokenAddress);
     }
 
     // ── Withdraw tokens from the vault ───────────────────────────────────────
     function withdraw(address tokenAddress, uint256 amount, bytes32 proof) external onlyOwner nonReentrant {
+        _consumeAction(withdrawHash(proof, tokenAddress, amount));
         _consumeProof(proof);
         require(amount > 0, "Amount must be greater than zero");
 
@@ -137,18 +199,8 @@ contract QuantbitSafe is ReentrancyGuard {
         SafeReceiptToken(receiptTokenAddress).burn(owner, amount);
         IERC20(tokenAddress).safeTransfer(owner, amount);
 
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit TokenWithdrawn(tokenAddress, amount);
-    }
-
-    // ── Step 1 of the commit-reveal transfer ─────────────────────────────────
-    function initTransfer(bytes32 initHash) external onlyOwner {
-        require(inits[initHash].blockNumber == 0, "Init already exists");
-
-        inits[initHash] = InitData({blockNumber: block.number, timestamp: block.timestamp, used: false});
-
-        lastActivityBlock = block.number;
-        emit TransferInitiated(initHash);
     }
 
     // ── Step 2 of the commit-reveal transfer ─────────────────────────────────
@@ -157,19 +209,11 @@ contract QuantbitSafe is ReentrancyGuard {
         onlyOwner
         nonReentrant
     {
+        _consumeAction(transferHash(proof, nonce, tokenAddress, to, amount));
         _consumeProof(proof);
         require(amount > 0, "Amount must be greater than zero");
         require(to != address(0), "Invalid recipient");
         require(to != msg.sender, "Cannot transfer to yourself");
-
-        bytes32 initHash = keccak256(abi.encodePacked(proof, nonce, tokenAddress, to, amount));
-        InitData storage init = inits[initHash];
-        require(init.blockNumber != 0, "Init not found");
-        require(!init.used, "Init already used");
-        require(block.number > init.blockNumber, "Must wait one block after init");
-        require(block.timestamp <= init.timestamp + COMMIT_EXPIRY_SECONDS, "Init expired");
-
-        init.used = true;
 
         address receiptTokenAddress = receiptTokens[tokenAddress];
         require(receiptTokenAddress != address(0), "Token not deposited");
@@ -180,21 +224,23 @@ contract QuantbitSafe is ReentrancyGuard {
         SafeReceiptToken(receiptTokenAddress).burn(owner, amount);
         IERC20(tokenAddress).safeTransfer(to, amount);
 
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit TransferFinalized(tokenAddress, to, amount);
     }
 
     // ── OTP chain: recharge when the chain is exhausted ──────────────────────
     function rechargeChain(bytes32 newHead, bytes32 currentProof) external onlyOwner {
-        require(keccak256(abi.encodePacked(currentProof)) == proofChainHead, "Invalid recharge proof");
+        _consumeAction(rechargeHash(currentProof, newHead));
+        _consumeProof(currentProof);
         require(newHead != bytes32(0), "Invalid new chain head");
         proofChainHead = newHead;
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit ChainRecharged(newHead);
     }
 
     // ── Move receipt balance into the offline voucher budget ─────────────────
     function fundAirBudget(address token, uint256 amount, bytes32 proof) external onlyOwner nonReentrant {
+        _consumeAction(fundAirBudgetHash(proof, token, amount));
         _consumeProof(proof);
         require(amount > 0, "Amount must be greater than zero");
 
@@ -207,12 +253,13 @@ contract QuantbitSafe is ReentrancyGuard {
         SafeReceiptToken(receiptTokenAddress).burn(owner, amount);
         airBudgets[token] += amount;
 
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit AirBudgetFunded(token, amount);
     }
 
     // ── Reclaim the unused voucher budget ────────────────────────────────────
     function reclaimAirBudget(address token, bytes32 proof) external onlyOwner nonReentrant {
+        _consumeAction(reclaimAirBudgetHash(proof, token));
         _consumeProof(proof);
         uint256 budget = airBudgets[token];
         require(budget > 0, "No air budget to reclaim");
@@ -222,11 +269,14 @@ contract QuantbitSafe is ReentrancyGuard {
         address receiptTokenAddress = _getOrCreateReceiptToken(token);
         SafeReceiptToken(receiptTokenAddress).mint(owner, budget);
 
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
         emit AirBudgetReclaimed(token, budget);
     }
 
     // ── Redeem an offline-signed EIP-712 voucher ─────────────────────────────
+    /// @notice Redeems a voucher from the air budget.
+    /// @dev WARNING: this path is authorised by the owner's ECDSA signature alone. No OTP proof is
+    ///      required. It is single-factor by design until Prism Notes replace it (status: Research).
     function claimVoucher(
         address token,
         uint256 amount,
@@ -257,7 +307,7 @@ contract QuantbitSafe is ReentrancyGuard {
 
         usedVoucherNonces[nonce] = true;
         airBudgets[token] -= amount;
-        lastActivityBlock = block.number;
+        lastActivityTimestamp = block.timestamp;
 
         IERC20(token).safeTransfer(recipient, amount);
         emit VoucherClaimed(nonce, token, amount, recipient);
@@ -266,11 +316,22 @@ contract QuantbitSafe is ReentrancyGuard {
     // ── Emergency: withdraw after prolonged inactivity ───────────────────────
     function emergencyWithdraw(address[] calldata tokenAddresses) external onlyOwner nonReentrant {
         require(
-            block.number >= lastActivityBlock + EMERGENCY_DELAY_BLOCKS, "Emergency withdraw not yet available"
+            block.timestamp >= lastActivityTimestamp + EMERGENCY_DELAY_SECONDS,
+            "Emergency withdraw not yet available"
         );
 
         for (uint256 i = 0; i < tokenAddresses.length; ++i) {
             address tokenAddress = tokenAddresses[i];
+            address receiptTokenAddress = receiptTokens[tokenAddress];
+
+            if (receiptTokenAddress != address(0)) {
+                uint256 supply = SafeReceiptToken(receiptTokenAddress).totalSupply();
+                if (supply > 0) {
+                    SafeReceiptToken(receiptTokenAddress).burn(owner, supply);
+                }
+            }
+            airBudgets[tokenAddress] = 0;
+
             uint256 balance = IERC20(tokenAddress).balanceOf(address(this));
             if (balance > 0) {
                 IERC20(tokenAddress).safeTransfer(owner, balance);
@@ -295,8 +356,8 @@ contract QuantbitSafe is ReentrancyGuard {
         return airBudgets[token];
     }
 
-    function getEmergencyWithdrawAvailableBlock() external view returns (uint256) {
-        return lastActivityBlock + EMERGENCY_DELAY_BLOCKS;
+    function getEmergencyWithdrawAvailableAt() external view returns (uint256) {
+        return lastActivityTimestamp + EMERGENCY_DELAY_SECONDS;
     }
 }
 

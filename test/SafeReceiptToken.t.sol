@@ -74,8 +74,7 @@ contract SafeReceiptTokenTest is BaseTest {
         vm.prank(owner);
         token18.approve(address(vault), type(uint256).max);
 
-        vm.prank(owner);
-        vault.deposit(address(token18), AMOUNT, chain[99]);
+        depositToken(address(token18), AMOUNT, 99);
 
         SafeReceiptToken receipt = SafeReceiptToken(vault.getReceiptToken(address(token18)));
         assertEq(receipt.decimals(), 18);

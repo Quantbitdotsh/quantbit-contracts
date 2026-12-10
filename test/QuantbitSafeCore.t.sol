@@ -31,21 +31,29 @@ contract QuantbitSafeCoreTest is BaseTest {
     function test_ReplayRejected() public {
         deposit(AMOUNT, 99);
 
+        bytes32 proof = chain[99];
+        commitAction(vault.depositHash(proof, address(token), AMOUNT / 2));
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.deposit(address(token), AMOUNT, chain[99]);
+        vault.deposit(address(token), AMOUNT / 2, proof);
     }
 
     function test_OutOfOrderProofRejected() public {
+        bytes32 proof = chain[98];
+        commitAction(vault.depositHash(proof, address(token), AMOUNT));
+
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.deposit(address(token), AMOUNT, chain[98]);
+        vault.deposit(address(token), AMOUNT, proof);
     }
 
     function test_WrongProofRejected() public {
+        bytes32 proof = keccak256("wrong proof");
+        commitAction(vault.depositHash(proof, address(token), AMOUNT));
+
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.deposit(address(token), AMOUNT, keccak256("wrong proof"));
+        vault.deposit(address(token), AMOUNT, proof);
     }
 
     function test_OnlyOwnerCanDeposit() public {
@@ -54,16 +62,47 @@ contract QuantbitSafeCoreTest is BaseTest {
         vault.deposit(address(token), AMOUNT, chain[99]);
     }
 
+    function test_OnlyOwnerCanCommitAction() public {
+        bytes32 hash = vault.depositHash(chain[99], address(token), AMOUNT);
+
+        vm.prank(attacker);
+        vm.expectRevert("Not vault owner");
+        vault.commitAction(hash);
+    }
+
+    function test_CommitZeroHashReverts() public {
+        vm.prank(owner);
+        vm.expectRevert("Invalid action hash");
+        vault.commitAction(bytes32(0));
+    }
+
+    function test_CommitTwiceReverts() public {
+        bytes32 hash = vault.depositHash(chain[99], address(token), AMOUNT);
+        vm.prank(owner);
+        vault.commitAction(hash);
+
+        vm.prank(owner);
+        vm.expectRevert("Action already committed");
+        vault.commitAction(hash);
+    }
+
     function test_BelowMinimumReverts() public {
+        bytes32 proof = chain[99];
+        commitAction(vault.depositHash(proof, address(token), 100));
+
         vm.prank(owner);
         vm.expectRevert("Amount below minimum");
-        vault.deposit(address(token), 100, chain[99]);
+        vault.deposit(address(token), 100, proof);
     }
 
     function test_EmitsReceiptTokenCreatedOnFirstDeposit() public {
+        bytes32 proof = chain[99];
+        commitAction(vault.depositHash(proof, address(token), AMOUNT));
+
         vm.expectEmit(false, false, false, false, address(vault));
         emit ReceiptTokenCreated(address(0), address(0));
-        deposit(AMOUNT, 99);
+        vm.prank(owner);
+        vault.deposit(address(token), AMOUNT, proof);
     }
 
     function test_DoesNotEmitReceiptTokenCreatedOnSecondDeposit() public {
@@ -83,8 +122,7 @@ contract QuantbitSafeCoreTest is BaseTest {
         deposit(AMOUNT * 3, 99);
 
         uint256 balanceBefore = token.balanceOf(owner);
-        vm.prank(owner);
-        vault.withdraw(address(token), AMOUNT, chain[98]);
+        withdraw(AMOUNT, 98);
 
         assertEq(token.balanceOf(owner) - balanceBefore, AMOUNT);
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT * 2);
@@ -92,36 +130,46 @@ contract QuantbitSafeCoreTest is BaseTest {
 
     function test_WithdrawReplayRejected() public {
         deposit(AMOUNT, 99);
-        vm.prank(owner);
-        vault.withdraw(address(token), AMOUNT / 2, chain[98]);
+        withdraw(AMOUNT / 2, 98);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.withdrawHash(proof, address(token), AMOUNT / 4));
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.withdraw(address(token), AMOUNT / 2, chain[98]);
+        vault.withdraw(address(token), AMOUNT / 4, proof);
     }
 
     function test_WithdrawWrongPositionRejected() public {
         deposit(AMOUNT, 99);
 
+        bytes32 proof = chain[97];
+        commitAction(vault.withdrawHash(proof, address(token), AMOUNT));
+
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.withdraw(address(token), AMOUNT, chain[97]);
+        vault.withdraw(address(token), AMOUNT, proof);
     }
 
     function test_WithdrawInsufficientReceiptBalanceReverts() public {
         deposit(AMOUNT, 99);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.withdrawHash(proof, address(token), AMOUNT * 2));
+
         vm.prank(owner);
         vm.expectRevert("Insufficient receipt balance");
-        vault.withdraw(address(token), AMOUNT * 2, chain[98]);
+        vault.withdraw(address(token), AMOUNT * 2, proof);
     }
 
     function test_WithdrawZeroAmountReverts() public {
         deposit(AMOUNT, 99);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.withdrawHash(proof, address(token), 0));
+
         vm.prank(owner);
         vm.expectRevert("Amount must be greater than zero");
-        vault.withdraw(address(token), 0, chain[98]);
+        vault.withdraw(address(token), 0, proof);
     }
 
     function test_OnlyOwnerCanWithdraw() public {

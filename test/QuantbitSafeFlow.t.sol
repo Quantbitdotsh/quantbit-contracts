@@ -12,9 +12,7 @@ contract QuantbitSafeFlowTest is BaseTest {
 
     function test_FullLifecycle() public {
         deposit(FLOW_DEPOSIT, 99);
-
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), FLOW_AIR, chain[98]);
+        fundAir(FLOW_AIR, 98);
 
         _claimVoucher();
         _transferToRecipient();
@@ -41,18 +39,10 @@ contract QuantbitSafeFlowTest is BaseTest {
     }
 
     function _transferToRecipient() internal {
-        bytes32 proof = chain[97];
-        uint256 nonce = 99;
-        bytes32 initHash = commitHash(proof, nonce, address(token), recipient, FLOW_TRANSFER);
-        vm.prank(owner);
-        vault.initTransfer(initHash);
-        vm.roll(block.number + 1);
-        vm.prank(owner);
-        vault.finalizeTransfer(address(token), recipient, FLOW_TRANSFER, proof, nonce);
+        transferTo(address(token), recipient, FLOW_TRANSFER, 97, 99);
     }
 
     function _withdrawRemainder() internal {
-        vm.prank(owner);
-        vault.withdraw(address(token), FLOW_WITHDRAW, chain[96]);
+        withdraw(FLOW_WITHDRAW, 96);
     }
 }

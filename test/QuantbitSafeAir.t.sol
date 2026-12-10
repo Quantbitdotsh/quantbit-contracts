@@ -10,8 +10,7 @@ contract QuantbitSafeAirTest is BaseTest {
 
     function _fundAirBudget() internal {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        fundAir(AMOUNT, 98);
         deadline = block.timestamp + 3600;
     }
 
@@ -23,11 +22,8 @@ contract QuantbitSafeAirTest is BaseTest {
 
     function test_ReclaimAirBudgetRestoresReceiptBalance() public {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
-
-        vm.prank(owner);
-        vault.reclaimAirBudget(address(token), chain[97]);
+        fundAir(AMOUNT, 98);
+        reclaimAir(97);
 
         assertEq(vault.getAirBudget(address(token)), 0);
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT * 2);
@@ -36,25 +32,31 @@ contract QuantbitSafeAirTest is BaseTest {
     function test_FundWithWrongProofReverts() public {
         deposit(AMOUNT * 2, 99);
 
+        bytes32 proof = chain[97];
+        commitAction(vault.fundAirBudgetHash(proof, address(token), AMOUNT));
         vm.prank(owner);
         vm.expectRevert("Invalid vault proof");
-        vault.fundAirBudget(address(token), AMOUNT, chain[97]);
+        vault.fundAirBudget(address(token), AMOUNT, proof);
     }
 
     function test_FundExceedingReceiptBalanceReverts() public {
         deposit(AMOUNT * 2, 99);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.fundAirBudgetHash(proof, address(token), AMOUNT * 5));
         vm.prank(owner);
         vm.expectRevert("Insufficient receipt balance");
-        vault.fundAirBudget(address(token), AMOUNT * 5, chain[98]);
+        vault.fundAirBudget(address(token), AMOUNT * 5, proof);
     }
 
     function test_ReclaimWithoutBudgetReverts() public {
         deposit(AMOUNT, 99);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.reclaimAirBudgetHash(proof, address(token)));
         vm.prank(owner);
         vm.expectRevert("No air budget to reclaim");
-        vault.reclaimAirBudget(address(token), chain[98]);
+        vault.reclaimAirBudget(address(token), proof);
     }
 
     function test_OnlyOwnerCanFund() public {
@@ -68,21 +70,37 @@ contract QuantbitSafeAirTest is BaseTest {
     function test_FundEmitsAirBudgetFunded() public {
         deposit(AMOUNT * 2, 99);
 
+        bytes32 proof = chain[98];
+        commitAction(vault.fundAirBudgetHash(proof, address(token), AMOUNT));
+
         vm.expectEmit(true, false, false, true, address(vault));
         emit AirBudgetFunded(address(token), AMOUNT);
         vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        vault.fundAirBudget(address(token), AMOUNT, proof);
     }
 
     function test_ReclaimEmitsAirBudgetReclaimed() public {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        fundAir(AMOUNT, 98);
+
+        bytes32 proof = chain[97];
+        commitAction(vault.reclaimAirBudgetHash(proof, address(token)));
 
         vm.expectEmit(true, false, false, true, address(vault));
         emit AirBudgetReclaimed(address(token), AMOUNT);
         vm.prank(owner);
-        vault.reclaimAirBudget(address(token), chain[97]);
+        vault.reclaimAirBudget(address(token), proof);
+    }
+
+    function test_FundBindsAmount() public {
+        deposit(AMOUNT * 2, 99);
+
+        bytes32 proof = chain[98];
+        commitAction(vault.fundAirBudgetHash(proof, address(token), AMOUNT));
+
+        vm.prank(owner);
+        vm.expectRevert("Action not committed");
+        vault.fundAirBudget(address(token), AMOUNT / 2, proof);
     }
 
     function test_ClaimVoucherFromAirBudgetOnly() public {

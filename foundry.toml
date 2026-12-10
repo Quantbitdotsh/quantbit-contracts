@@ -12,3 +12,8 @@ remappings = ["@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/"]
 
 [fmt]
 line_length = 110
+
+[invariant]
+runs = 64
+depth = 64
+fail_on_revert = false

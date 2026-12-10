@@ -21,7 +21,7 @@ abstract contract BaseTest is Test {
 
     uint256 internal constant AMOUNT = 1_000_000;
     uint256 internal constant FUNDED = 100_000e6;
-    bytes32 internal constant SEED = keccak256("quantbit b1 test seed");
+    bytes32 internal constant SEED = keccak256("quantbit b2 test seed");
 
     event ChainRecharged(bytes32 newHead);
     event AirBudgetFunded(address indexed token, uint256 amount);
@@ -46,9 +46,83 @@ abstract contract BaseTest is Test {
         token.approve(address(vault), type(uint256).max);
     }
 
-    function deposit(uint256 amount, uint256 proofIndex) internal {
+    function commitAction(bytes32 actionHash) internal {
         vm.prank(owner);
-        vault.deposit(address(token), amount, chain[proofIndex]);
+        vault.commitAction(actionHash);
+        vm.warp(block.timestamp + 1);
+    }
+
+    function commitActionOn(QuantbitSafe target, address who, bytes32 actionHash) internal {
+        vm.prank(who);
+        target.commitAction(actionHash);
+        vm.warp(block.timestamp + 1);
+    }
+
+    function deposit(uint256 amount, uint256 proofIndex) internal {
+        depositToken(address(token), amount, proofIndex);
+    }
+
+    function depositToken(address tokenAddress, uint256 amount, uint256 proofIndex) internal {
+        bytes32 proof = chain[proofIndex];
+        commitAction(vault.depositHash(proof, tokenAddress, amount));
+        vm.prank(owner);
+        vault.deposit(tokenAddress, amount, proof);
+    }
+
+    function withdraw(uint256 amount, uint256 proofIndex) internal {
+        withdrawToken(address(token), amount, proofIndex);
+    }
+
+    function withdrawToken(address tokenAddress, uint256 amount, uint256 proofIndex) internal {
+        bytes32 proof = chain[proofIndex];
+        commitAction(vault.withdrawHash(proof, tokenAddress, amount));
+        vm.prank(owner);
+        vault.withdraw(tokenAddress, amount, proof);
+    }
+
+    function fundAir(uint256 amount, uint256 proofIndex) internal {
+        fundAirToken(address(token), amount, proofIndex);
+    }
+
+    function fundAirToken(address tokenAddress, uint256 amount, uint256 proofIndex) internal {
+        bytes32 proof = chain[proofIndex];
+        commitAction(vault.fundAirBudgetHash(proof, tokenAddress, amount));
+        vm.prank(owner);
+        vault.fundAirBudget(tokenAddress, amount, proof);
+    }
+
+    function reclaimAir(uint256 proofIndex) internal {
+        reclaimAirToken(address(token), proofIndex);
+    }
+
+    function reclaimAirToken(address tokenAddress, uint256 proofIndex) internal {
+        bytes32 proof = chain[proofIndex];
+        commitAction(vault.reclaimAirBudgetHash(proof, tokenAddress));
+        vm.prank(owner);
+        vault.reclaimAirBudget(tokenAddress, proof);
+    }
+
+    function transferTo(address tokenAddress, address to, uint256 amount, uint256 proofIndex, uint256 nonce)
+        internal
+    {
+        bytes32 proof = chain[proofIndex];
+        commitAction(vault.transferHash(proof, nonce, tokenAddress, to, amount));
+        vm.prank(owner);
+        vault.finalizeTransfer(tokenAddress, to, amount, proof, nonce);
+    }
+
+    function depositOn(QuantbitSafe target, address who, address tokenAddress, uint256 amount, bytes32 proof)
+        internal
+    {
+        commitActionOn(target, who, target.depositHash(proof, tokenAddress, amount));
+        vm.prank(who);
+        target.deposit(tokenAddress, amount, proof);
+    }
+
+    function rechargeOn(QuantbitSafe target, address who, bytes32 newHead, bytes32 currentProof) internal {
+        commitActionOn(target, who, target.rechargeHash(currentProof, newHead));
+        vm.prank(who);
+        target.rechargeChain(newHead, currentProof);
     }
 
     function createSafeFor(address who, bytes32 seed) internal returns (QuantbitSafe safe) {
@@ -62,7 +136,7 @@ abstract contract BaseTest is Test {
         pure
         returns (bytes32)
     {
-        return keccak256(abi.encodePacked(proof, nonce, tokenAddress, to, amount));
+        return keccak256(abi.encode(uint8(3), proof, nonce, tokenAddress, to, amount));
     }
 
     function voucherDigest(
