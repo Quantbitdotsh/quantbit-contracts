@@ -38,6 +38,16 @@ forge fmt --check
 forge coverage
 ```
 
+Deployment is testnet-only and owner-approved:
+
+```bash
+script/deploy.sh                 # reads RPC_URL_46630 and DEPLOYER_PRIVATE_KEY from .env
+node script/export-deployment.mjs
+script/verify.sh <factory>
+```
+
+See `docs/deployments.md` for the network, verification method and current records.
+
 Deployment and verification are testnet-only and run by the owner. Scripts and exact commands are documented in `docs/deployments.md`.
 
 ## Security model
