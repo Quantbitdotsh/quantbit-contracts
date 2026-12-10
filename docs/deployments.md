@@ -50,6 +50,10 @@ script/verify.sh "$(node -e "console.log(require('./deployments/46630.json').fac
 
 The deployer is a fresh testnet-only wallet. Its key exists only in the git-ignored `.env` on the machine that ran the deployment. No mainnet key is used anywhere in this repository.
 
+## Dry run
+
+On 2026-12-11 the deploy and export pipeline was exercised against a local anvil instance with chain id `46630` and a public test key. It deployed the factory and implementation, exported the ABIs, created a Safe clone, and verified `owner`, `initialized` and the OTP head at storage slot 1. No deployment record was committed; the testnet record below remains pending.
+
 ## Records
 
 | Chain | Factory | Implementation | Deploy block | Tx | Git commit |
