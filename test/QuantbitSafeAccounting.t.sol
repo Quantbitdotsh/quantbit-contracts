@@ -6,8 +6,7 @@ import {BaseTest} from "./BaseTest.sol";
 contract QuantbitSafeAccountingTest is BaseTest {
     function _claimHalf() internal {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        fundAir(AMOUNT, 98);
 
         uint256 deadline = block.timestamp + 3600;
         bytes32 nonce = keccak256("accounting nonce");
@@ -32,31 +31,26 @@ contract QuantbitSafeAccountingTest is BaseTest {
 
     function test_WithdrawDecreasesByExactAmount() public {
         deposit(AMOUNT * 3, 99);
-        vm.prank(owner);
-        vault.withdraw(address(token), AMOUNT, chain[98]);
+        withdraw(AMOUNT, 98);
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT * 2);
     }
 
     function test_FundDecreasesReceiptByExactAmount() public {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        fundAir(AMOUNT, 98);
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT);
     }
 
     function test_ReclaimRestoresReceiptByExactAmount() public {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
-        vm.prank(owner);
-        vault.reclaimAirBudget(address(token), chain[97]);
+        fundAir(AMOUNT, 98);
+        reclaimAir(97);
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT * 2);
     }
 
     function test_AirBudgetIncreasesByExactAmount() public {
         deposit(AMOUNT * 2, 99);
-        vm.prank(owner);
-        vault.fundAirBudget(address(token), AMOUNT, chain[98]);
+        fundAir(AMOUNT, 98);
         assertEq(vault.getAirBudget(address(token)), AMOUNT);
     }
 

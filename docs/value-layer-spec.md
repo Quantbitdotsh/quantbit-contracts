@@ -53,19 +53,20 @@ This is the surface B1 ports before behaviour changes. Function names are the Qu
 | Function | Upstream equivalent | Notes |
 |---|---|---|
 | `initialize(address owner, bytes32 initialChainHead)` | same | Once |
+| `commitAction(bytes32 actionHash)` | `initTransfer` | Commit phase for every action |
 | `deposit(address token, uint256 amount, bytes32 proof)` | `Qrypt` | Consumes a proof; deploys/mints the receipt token |
 | `withdraw(address token, uint256 amount, bytes32 proof)` | `unQrypt` | Burns the receipt token, returns the asset |
-| `initTransfer(bytes32 initHash)` | same | Commit phase |
 | `finalizeTransfer(address token, address to, uint256 amount, bytes32 proof, uint256 nonce)` | same | Reveal phase |
-| `rechargeChain(bytes32 newHead, bytes32 currentProof)` | same | Refills the OTP chain |
+| `rechargeChain(bytes32 newHead, bytes32 currentProof)` | same | Refills the OTP chain; consumes the current proof |
 | `fundAirBudget(address token, uint256 amount, bytes32 proof)` | `mintOffToken` | Moves shielded balance into the offline budget |
 | `reclaimAirBudget(address token, bytes32 proof)` | `reclaimOffToken` | Moves it back |
-| `claimVoucher(address token, uint256 amount, address recipient, uint256 deadline, bytes32 nonce, bytes32 transferCodeHash, bytes signature)` | `claimAirVoucher` | Callable by anyone; EIP-712 owner signature |
-| `emergencyWithdraw(address[] tokens)` | same | One-factor after the delay; documented honestly |
+| `claimVoucher(address token, uint256 amount, address recipient, uint256 deadline, bytes32 nonce, bytes32 transferCodeHash, bytes signature)` | `claimAirVoucher` | Callable by anyone; EIP-712 owner signature only |
+| `emergencyWithdraw(address[] tokens)` | same | One-factor after 180 days; burns receipt supply and clears the air budget |
 | `getReceiptToken(address token) view returns (address)` | `getQTokenAddress` | |
 | `getReceiptBalance(address token) view returns (uint256)` | `getQryptedBalance` | |
 | `getAirBudget(address token) view returns (uint256)` | `getAirBags` | |
-| `getEmergencyWithdrawAvailableAt() view returns (uint256)` | `getEmergencyWithdrawAvailableBlock` | Timestamp-based after B2 |
+| `getEmergencyWithdrawAvailableAt() view returns (uint256)` | `getEmergencyWithdrawAvailableBlock` | Timestamp-based |
+| `depositHash`, `withdrawHash`, `transferHash`, `rechargeHash`, `fundAirBudgetHash`, `reclaimAirBudgetHash` | new | Public pure helpers for the commit hashes |
 
 `enterRailgun` is **not** ported in B1. Private settlement is an optional later phase and needs its own design review.
 
@@ -95,14 +96,16 @@ This is the surface B1 ports before behaviour changes. Function names are the Qu
 
 This is a hash-based second factor. It is not a post-quantum guarantee for the account: the wallet signature scheme remains classical until a hybrid suite is implemented and validated.
 
-## 6. Transfer protocol
+## 6. Commit-reveal protocol
 
-1. **Commit.** Owner submits `initTransfer(initHash)`.
-2. **Wait.** At least one block/time step; the reveal must happen inside the expiry window (600 seconds upstream).
-3. **Reveal.** Owner submits `finalizeTransfer(...)`; the contract rebuilds the commit hash from the proof, nonce, token, recipient and amount, and checks it matches an unused, unexpired commit.
-4. **Settlement.** Receipt tokens are burned and the underlying asset is transferred to the recipient.
+Every action that moves funds or changes the chain head is committed first and revealed later. This includes deposit, withdraw, transfer, recharge, fund air budget and reclaim air budget.
 
-B2 changes the commit hash to include the action type and binds it to the parameters, then replaces block-number checks with timestamp checks.
+1. **Commit.** The owner submits `commitAction(actionHash)`. The hash is built with `abi.encode` from the action type, the proof and every parameter (formulas in `docs/contract-changes.md`).
+2. **Wait.** At least one second of chain time. The reveal must happen within 600 seconds of the commit.
+3. **Reveal.** The action rebuilds the hash and requires an unused, unexpired commit. Only then does it consume the proof and execute.
+4. **Settlement.** For a transfer, receipt tokens are burned and the underlying asset moves to the recipient. For other actions, the corresponding balance or chain-head change is applied.
+
+A commit is single-use. A proof committed for one action, or for different parameters, cannot be revealed as another action. Delays are measured with `block.timestamp`, never `block.number` (see `docs/contract-changes.md` §3).
 
 ## 7. Backup format
 
@@ -124,12 +127,12 @@ To be generated with `forge inspect QuantbitSafe storageLayout` in B3, so client
 
 | Capability | Status |
 |---|---|
-| Quantbit Safe vault + factory | Specified |
-| SafeReceiptToken | Specified |
-| OTP hash-chain second factor | Specified |
-| Commit-reveal transfer | Specified |
-| Offline voucher budget | Specified |
-| Emergency withdraw (one-factor) | Specified |
+| Quantbit Safe vault + factory | In development |
+| SafeReceiptToken | In development |
+| OTP hash-chain second factor | In development |
+| Commit-reveal transfer | In development |
+| Offline voucher budget | In development |
+| Emergency withdraw (one-factor) | In development |
 | Shield Wrap (offline signing over relay) | Specified |
 | Gateway broadcast | Specified |
 | Web dApp (`/app`) | Specified |
@@ -138,7 +141,7 @@ To be generated with `forge inspect QuantbitSafe storageLayout` in B3, so client
 | Private settlement (Railgun) | Planned |
 | Independent audit | Planned |
 
-No capability is Live. Nothing here is deployed to mainnet.
+No capability is Live. The contracts are implemented and tested against a local EVM; the testnet deployment follows in B2 and nothing here is deployed to mainnet.
 
 ## 10. Claim boundary
 

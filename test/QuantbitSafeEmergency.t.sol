@@ -20,7 +20,7 @@ contract QuantbitSafeEmergencyTest is BaseTest {
     function test_SucceedsAfterDelay() public {
         deposit(AMOUNT, 99);
 
-        vm.roll(block.number + vault.EMERGENCY_DELAY_BLOCKS());
+        vm.warp(block.timestamp + vault.EMERGENCY_DELAY_SECONDS());
         uint256 balanceBefore = token.balanceOf(owner);
 
         emergencyWithdrawToken(address(token));
@@ -28,9 +28,9 @@ contract QuantbitSafeEmergencyTest is BaseTest {
         assertEq(token.balanceOf(owner) - balanceBefore, AMOUNT);
     }
 
-    function test_AvailableBlockView() public view {
-        uint256 expected = vault.lastActivityBlock() + vault.EMERGENCY_DELAY_BLOCKS();
-        assertEq(vault.getEmergencyWithdrawAvailableBlock(), expected);
+    function test_AvailableAtView() public view {
+        uint256 expected = vault.lastActivityTimestamp() + vault.EMERGENCY_DELAY_SECONDS();
+        assertEq(vault.getEmergencyWithdrawAvailableAt(), expected);
     }
 
     function test_ReceiptBalanceZeroForUndepositedToken() public view {
@@ -41,17 +41,16 @@ contract QuantbitSafeEmergencyTest is BaseTest {
         assertEq(vault.getAirBudget(address(token)), 0);
     }
 
-    function test_EmergencyOnlyDrainsListedToken() public {
-        token.mint(owner, AMOUNT);
-        address tokenAddress = address(token);
-        token.approve(address(vault), type(uint256).max);
-        deposit(AMOUNT, 99);
+    function test_EmergencyBurnsReceiptAndClearsAirBudget() public {
+        deposit(AMOUNT * 2, 99);
+        fundAir(AMOUNT, 98);
 
-        vm.roll(block.number + vault.EMERGENCY_DELAY_BLOCKS());
-        emergencyWithdrawToken(tokenAddress);
+        vm.warp(block.timestamp + vault.EMERGENCY_DELAY_SECONDS());
+        emergencyWithdrawToken(address(token));
 
         assertEq(token.balanceOf(address(vault)), 0);
-        assertEq(vault.getReceiptBalance(tokenAddress), AMOUNT);
+        assertEq(vault.getReceiptBalance(address(token)), 0);
+        assertEq(vault.getAirBudget(address(token)), 0);
     }
 
     function test_TwoVaultsIndependent() public {
@@ -63,9 +62,9 @@ contract QuantbitSafeEmergencyTest is BaseTest {
         token.transfer(attacker, AMOUNT * 2);
         vm.prank(attacker);
         token.approve(address(second), type(uint256).max);
+
         deposit(AMOUNT, 99);
-        vm.prank(attacker);
-        second.deposit(address(token), AMOUNT * 2, secondChain[99]);
+        depositOn(second, attacker, address(token), AMOUNT * 2, secondChain[99]);
 
         assertEq(vault.getReceiptBalance(address(token)), AMOUNT);
         assertEq(second.getReceiptBalance(address(token)), AMOUNT * 2);
