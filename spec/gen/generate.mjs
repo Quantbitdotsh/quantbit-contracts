@@ -260,7 +260,7 @@ for (const [name, value] of Object.entries(files)) {
   const content = `${JSON.stringify(value, (_, item) => (typeof item === "bigint" ? item.toString() : item), 2)}\n`;
   const target = join(outDir, name);
   if (check) {
-    const current = existsSync(target) ? readFileSync(target, "utf8") : "";
+    const current = existsSync(target) ? readFileSync(target, "utf8").replace(/\r\n/g, "\n") : "";
     if (current !== content) {
       console.error(`vector drift: ${target}`);
       failed = true;

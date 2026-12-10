@@ -9,7 +9,8 @@
   },
   "scripts": {
     "gen:vectors": "node spec/gen/generate.mjs",
-    "check:vectors": "node spec/gen/generate.mjs --check"
+    "check:vectors": "node spec/gen/generate.mjs --check",
+    "verify:backups": "node spec/gen/verify-backups.mjs"
   },
   "devDependencies": {
     "@noble/ciphers": "^2.5.0",

@@ -6,6 +6,7 @@
 npm ci
 npm run gen:vectors     # writes spec/vectors
 npm run check:vectors   # fails if the committed files differ
+npm run verify:backups  # derives, decrypts and checks every backup vector
 ```
 
 `check:vectors` is enforced in CI (`.github/workflows/vectors.yml`). A vector change must be intentional and reviewed, because web and desktop clients depend on these bytes.
