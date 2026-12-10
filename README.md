@@ -4,7 +4,7 @@ Solidity contracts for the **Quantbit value layer**: a personal on-chain vault (
 
 ## Status
 
-Early. Contracts are **Specified**, not implemented in this repo yet, not audited, and not deployed to mainnet. The only supported network is Robinhood Chain Testnet (chain id `46630`). Do not use with real funds.
+Early. The vault contracts are ported from the upstream MIT implementation with Foundry tests and are **not hardened, audited or deployed to mainnet**. The only supported network is Robinhood Chain Testnet (chain id `46630`). Do not use with real funds.
 
 No capability in this repository is **Live**.
 
@@ -31,6 +31,7 @@ Clients copy these with `scripts/sync-spec.sh`. Never hand-edit an address or AB
 Requires [Foundry](https://book.getfoundry.sh/getting-started/installation).
 
 ```bash
+git submodule update --init --recursive
 forge build
 forge test
 forge fmt --check
